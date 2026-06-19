@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - DroneDeliver{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Welcome Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Welcome, {{ current_user.first_name }}!</h2>
+            <p class="text-muted mb-0">Here's what's happening with your deliveries</p>
+        </div>
+        <a href="{{ url_for('place_order') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-2"></i>New Order
+        </a>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-primary bg-opacity-10 rounded-circle p-3">
+                                <i class="fas fa-box fa-2x text-primary"></i>
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <h3 class="mb-0 fw-bold">{{ stats.total_orders }}</h3>
+                            <span class="text-muted">Total Orders</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-success bg-opacity-10 rounded-circle p-3">
+                                <i class="fas fa-check-circle fa-2x text-success"></i>
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <h3 class="mb-0 fw-bold">{{ stats.delivered }}</h3>
+                            <span class="text-muted">Delivered</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-info bg-opacity-10 rounded-circle p-3">
+                                <i class="fas fa-shipping-fast fa-2x text-info"></i>
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <h3 class="mb-0 fw-bold">{{ stats.in_progress }}</h3>
+                            <span class="text-muted">In Progress</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0">
+                            <div class="bg-warning bg-opacity-10 rounded-circle p-3">
+                                <i class="fas fa-clock fa-2x text-warning"></i>
+                            </div>
+                        </div>
+                        <div class="ms-3">
+                            <h3 class="mb-0 fw-bold">{{ stats.pending }}</h3>
+                            <span class="text-muted">Pending</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Recent Orders -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Orders</h5>
+                        <a href="{{ url_for('my_orders') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if orders %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Order #</th>
+                                    <th>Destination</th>
+                                    <th>Status</th>
+                                    <th>Price</th>
+                                    <th>Date</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in orders %}
+                                <tr>
+                                    <td><strong>{{ order.order_number }}</strong></td>
+                                    <td>
+                                        <small class="text-muted">{{ order.delivery_address[:30] }}{% if order.delivery_address|length > 30 %}...{% endif %}</small>
+                                    </td>
+                                    <td>
+                                        {% set status_colors = {
+                                            'pending': 'secondary',
+                                            'payment_pending': 'warning',
+                                            'payment_confirmed': 'info',
+                                            'approved': 'primary',
+                                            'drone_assigned': 'primary',
+                                            'in_flight': 'info',
+                                            'delivered': 'success',
+                                            'rejected': 'danger',
+                                            'cancelled': 'dark'
+                                        } %}
+                                        <span class="badge bg-{{ status_colors.get(order.status.value, 'secondary') }}">
+                                            {{ order.status.value.replace('_', ' ').title() }}
+                                        </span>
+                                    </td>
+                                    <td>${{ "%.2f"|format(order.price) }}</td>
+                                    <td><small>{{ order.created_at.strftime('%b %d, %H:%M') }}</small></td>
+                                    <td>
+                                        <a href="{{ url_for('track_order', order_id=order.id) }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                        <h5>No orders yet</h5>
+                        <p class="text-muted">Start by placing your first drone delivery order!</p>
+                        <a href="{{ url_for('place_order') }}" class="btn btn-primary">Place Order</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Notifications -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-bell me-2"></i>Notifications</h5>
+                </div>
+                <div class="card-body">
+                    {% if notifications %}
+                        {% for notif in notifications %}
+                        <div class="d-flex mb-3 pb-3 border-bottom">
+                            <div class="flex-shrink-0">
+                                <div class="bg-{{ 'primary' if notif.type == 'delivery' else 'info' }} bg-opacity-10 rounded-circle p-2">
+                                    <i class="fas fa-{{ 'truck' if notif.type == 'delivery' else 'info' }} text-{{ 'primary' if notif.type == 'delivery' else 'info' }}"></i>
+                                </div>
+                            </div>
+                            <div class="ms-3">
+                                <h6 class="mb-1">{{ notif.title }}</h6>
+                                <p class="text-muted small mb-0">{{ notif.message }}</p>
+                                <small class="text-muted">{{ notif.created_at.strftime('%b %d, %H:%M') }}</small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-bell-slash fa-2x text-muted mb-2"></i>
+                            <p class="text-muted mb-0">No new notifications</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('place_order') }}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>New Delivery Order
+                        </a>
+                        <a href="{{ url_for('my_orders') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-list me-2"></i>View All Orders
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

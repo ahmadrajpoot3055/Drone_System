@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block title %}Place Order - DroneDeliver{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-box me-2"></i>New Delivery Order</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('place_order') }}" id="orderForm">
+                        <!-- Pickup Location -->
+                        <div class="mb-4">
+                            <h6 class="text-primary"><i class="fas fa-map-marker-alt me-2"></i>Pickup Location</h6>
+                            <div class="mb-3">
+                                <label class="form-label">Address</label>
+                                <input type="text" class="form-control" name="pickup_address" id="pickupAddress" required placeholder="Enter pickup address">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">City</label>
+                                    <input type="text" class="form-control" name="pickup_city" id="pickupCity" placeholder="City">
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Latitude</label>
+                                    <input type="number" step="any" class="form-control" name="pickup_lat" id="pickupLat" required>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Longitude</label>
+                                    <input type="number" step="any" class="form-control" name="pickup_lon" id="pickupLon" required>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="setPickupFromMap()">
+                                <i class="fas fa-crosshairs me-1"></i>Pick from Map
+                            </button>
+                        </div>
+                        
+                        <hr>
+                        
+                        <!-- Delivery Location -->
+                        <div class="mb-4">
+                            <h6 class="text-success"><i class="fas fa-flag-checkered me-2"></i>Delivery Location</h6>
+                            <div class="mb-3">
+                                <label class="form-label">Address</label>
+                                <input type="text" class="form-control" name="delivery_address" id="deliveryAddress" required placeholder="Enter delivery address">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">City</label>
+                                    <input type="text" class="form-control" name="delivery_city" id="deliveryCity" placeholder="City">
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Latitude</label>
+                                    <input type="number" step="any" class="form-control" name="delivery_lat" id="deliveryLat" required>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Longitude</label>
+                                    <input type="number" step="any" class="form-control" name="delivery_lon" id="deliveryLon" required>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-success" onclick="setDeliveryFromMap()">
+                                <i class="fas fa-crosshairs me-1"></i>Pick from Map
+                            </button>
+                        </div>
+                        
+                        <hr>
+                        
+                        <!-- Package Details -->
+                        <div class="mb-4">
+                            <h6 class="text-info"><i class="fas fa-cube me-2"></i>Package Details</h6>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Weight (kg)</label>
+                                    <input type="number" step="0.1" min="0.1" max="5" class="form-control" name="weight" id="weight" value="1" required>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Priority</label>
+                                    <select class="form-select" name="priority" id="priority">
+                                        <option value="standard">Standard</option>
+                                        <option value="express">Express (+50%)</option>
+                                        <option value="premium">Premium (+100%)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Fragile</label>
+                                    <div class="form-check mt-2">
+                                        <input type="checkbox" class="form-check-input" name="is_fragile" id="isFragile">
+                                        <label class="form-check-label" for="isFragile">Handle with care</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Description</label>
+                                <textarea class="form-control" name="description" rows="2" placeholder="Describe your package (optional)"></textarea>
+                            </div>
+                        </div>
+                        
+                        <!-- Price Estimate -->
+                        <div class="card bg-light mb-4">
+                            <div class="card-body">
+                                <h6 class="card-title">Delivery Estimate</h6>
+                                <div class="row text-center">
+                                    <div class="col-4">
+                                        <small class="text-muted">Distance</small>
+                                        <h5 id="estDistance" class="mb-0">--</h5>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-muted">Est. Time</small>
+                                        <h5 id="estTime" class="mb-0">--</h5>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-muted">Price</small>
+                                        <h5 id="estPrice" class="mb-0 text-primary">--</h5>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            <i class="fas fa-shopping-cart me-2"></i>Proceed to Payment
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Map -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-map me-2"></i>Select Locations</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div id="map" style="height: 600px;"></div>
+                </div>
+                <div class="card-footer bg-white">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Click on the map to set pickup (blue) and delivery (green) locations
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let map, pickupMarker, deliveryMarker;
+    let selectingPickup = true;
+    
+    // Initialize map
+    document.addEventListener('DOMContentLoaded', function() {
+        map = L.map('map').setView([40.7128, -74.0060], 12);
+        
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+        
+        // Click handler
+        map.on('click', function(e) {
+            if (selectingPickup) {
+                setPickupLocation(e.latlng.lat, e.latlng.lng);
+            } else {
+                setDeliveryLocation(e.latlng.lat, e.latlng.lng);
+            }
+            selectingPickup = !selectingPickup;
+            calculateEstimate();
+        });
+        
+        // Add change listeners
+        ['pickupLat', 'pickupLon', 'deliveryLat', 'deliveryLon', 'weight', 'priority', 'isFragile'].forEach(id => {
+            document.getElementById(id).addEventListener('change', calculateEstimate);
+        });
+    });
+    
+    function setPickupLocation(lat, lng) {
+        document.getElementById('pickupLat').value = lat.toFixed(6);
+        document.getElementById('pickupLon').value = lng.toFixed(6);
+        
+        if (pickupMarker) {
+            map.removeLayer(pickupMarker);
+        }
+        
+        pickupMarker = L.marker([lat, lng], {
+            icon: L.divIcon({
+                className: 'custom-marker',
+                html: '<i class="fas fa-map-marker-alt fa-2x text-primary"></i>',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41]
+            })
+        }).addTo(map).bindPopup('Pickup Location');
+        
+        updateRoute();
+    }
+    
+    function setDeliveryLocation(lat, lng) {
+        document.getElementById('deliveryLat').value = lat.toFixed(6);
+        document.getElementById('deliveryLon').value = lng.toFixed(6);
+        
+        if (deliveryMarker) {
+            map.removeLayer(deliveryMarker);
+        }
+        
+        deliveryMarker = L.marker([lat, lng], {
+            icon: L.divIcon({
+                className: 'custom-marker',
+                html: '<i class="fas fa-flag-checkered fa-2x text-success"></i>',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41]
+            })
+        }).addTo(map).bindPopup('Delivery Location');
+        
+        updateRoute();
+    }
+    
+    function setPickupFromMap() {
+        selectingPickup = true;
+        alert('Click on the map to set pickup location');
+    }
+    
+    function setDeliveryFromMap() {
+        selectingPickup = false;
+        alert('Click on the map to set delivery location');
+    }
+    
+    let routeLine;
+    function updateRoute() {
+        if (pickupMarker && deliveryMarker) {
+            if (routeLine) {
+                map.removeLayer(routeLine);
+            }
+            
+            routeLine = L.polyline([
+                pickupMarker.getLatLng(),
+                deliveryMarker.getLatLng()
+            ], {
+                color: '#0d6efd',
+                weight: 3,
+                dashArray: '10, 10'
+            }).addTo(map);
+            
+            map.fitBounds(routeLine.getBounds(), { padding: [50, 50] });
+        }
+    }
+    
+    function calculateEstimate() {
+        const pickupLat = parseFloat(document.getElementById('pickupLat').value);
+        const pickupLon = parseFloat(document.getElementById('pickupLon').value);
+        const deliveryLat = parseFloat(document.getElementById('deliveryLat').value);
+        const deliveryLon = parseFloat(document.getElementById('deliveryLon').value);
+        const weight = parseFloat(document.getElementById('weight').value) || 1;
+        const priority = document.getElementById('priority').value;
+        const isFragile = document.getElementById('isFragile').checked;
+        
+        if (pickupLat && pickupLon && deliveryLat && deliveryLon) {
+            fetch('/api/calculate-price', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    pickup_lat: pickupLat,
+                    pickup_lon: pickupLon,
+                    delivery_lat: deliveryLat,
+                    delivery_lon: deliveryLon,
+                    weight: weight,
+                    priority: priority,
+                    is_fragile: isFragile
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('estDistance').textContent = data.distance + ' km';
+                document.getElementById('estTime').textContent = data.estimated_time + ' min';
+                document.getElementById('estPrice').textContent = '$' + data.price.toFixed(2);
+            });
+        }
+    }
+</script>
+<style>
+    .custom-marker {
+        background: transparent;
+        border: none;
+    }
+</style>
+{% endblock %}

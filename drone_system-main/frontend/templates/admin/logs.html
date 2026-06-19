@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}System Logs - DroneDeliver Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h2 class="fw-bold mb-4">System Logs</h2>
+    
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Event</th>
+                            <th>Description</th>
+                            <th>User ID</th>
+                            <th>Drone ID</th>
+                            <th>Order ID</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs.items %}
+                        <tr>
+                            <td><small>{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small></td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if 'completed' in log.event_type else ('info' if 'started' in log.event_type else 'secondary') }}">
+                                    {{ log.event_type }}
+                                </span>
+                            </td>
+                            <td><small>{{ log.description }}</small></td>
+                            <td>{{ log.user_id or '-' }}</td>
+                            <td>{{ log.drone_id or '-' }}</td>
+                            <td>{{ log.order_id or '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No logs found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    {% if logs.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if logs.has_prev %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('admin_logs', page=logs.prev_num) }}">Previous</a></li>
+            {% endif %}
+            {% for page in logs.iter_pages() %}
+                {% if page %}
+                <li class="page-item {{ 'active' if page == logs.page else '' }}">
+                    <a class="page-link" href="{{ url_for('admin_logs', page=page) }}">{{ page }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            {% if logs.has_next %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('admin_logs', page=logs.next_num) }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

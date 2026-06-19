@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Payment - DroneDeliver{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="row">
+                <!-- Order Summary -->
+                <div class="col-md-5">
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0"><i class="fas fa-receipt me-2"></i>Order Summary</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Order Number</span>
+                                <strong>{{ order.order_number }}</strong>
+                            </div>
+                            <hr>
+                            <div class="mb-3">
+                                <small class="text-muted d-block">Pickup</small>
+                                <span>{{ order.pickup_address }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <small class="text-muted d-block">Delivery</small>
+                                <span>{{ order.delivery_address }}</span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Distance</span>
+                                <span>{{ order.distance }} km</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Weight</span>
+                                <span>{{ order.package_weight }} kg</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Priority</span>
+                                <span class="text-capitalize">{{ order.priority }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Est. Time</span>
+                                <span>{{ order.estimated_time }} min</span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <strong>Total</strong>
+                                <strong class="text-primary fs-4">${{ "%.2f"|format(order.price) }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Payment Form -->
+                <div class="col-md-7">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0"><i class="fas fa-credit-card me-2"></i>Payment Details</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" action="{{ url_for('order_payment', order_id=order.id) }}">
+                                <!-- Payment Method -->
+                                <div class="mb-4">
+                                    <label class="form-label">Payment Method</label>
+                                    <div class="row g-3">
+                                        <div class="col-4">
+                                            <input type="radio" class="btn-check" name="payment_method" id="card" value="card" checked>
+                                            <label class="btn btn-outline-primary w-100 py-3" for="card">
+                                                <i class="fas fa-credit-card fa-2x mb-2 d-block"></i>
+                                                Card
+                                            </label>
+                                        </div>
+                                        <div class="col-4">
+                                            <input type="radio" class="btn-check" name="payment_method" id="wallet" value="wallet">
+                                            <label class="btn btn-outline-primary w-100 py-3" for="wallet">
+                                                <i class="fas fa-wallet fa-2x mb-2 d-block"></i>
+                                                Wallet
+                                            </label>
+                                        </div>
+                                        <div class="col-4">
+                                            <input type="radio" class="btn-check" name="payment_method" id="cash" value="cash">
+                                            <label class="btn btn-outline-primary w-100 py-3" for="cash">
+                                                <i class="fas fa-money-bill fa-2x mb-2 d-block"></i>
+                                                Cash
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Card Details (Demo) -->
+                                <div id="cardDetails">
+                                    <div class="mb-3">
+                                        <label class="form-label">Card Number</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-credit-card"></i></span>
+                                            <input type="text" class="form-control" placeholder="4242 4242 4242 4242" value="4242 4242 4242 4242">
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">Expiry Date</label>
+                                            <input type="text" class="form-control" placeholder="MM/YY" value="12/25">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">CVV</label>
+                                            <input type="text" class="form-control" placeholder="123" value="123">
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Cardholder Name</label>
+                                        <input type="text" class="form-control" placeholder="John Doe" value="Test User">
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Demo Mode:</strong> This is a simulated payment. No real charges will be made.
+                                </div>
+                                
+                                <button type="submit" class="btn btn-primary btn-lg w-100">
+                                    <i class="fas fa-lock me-2"></i>Pay ${{ "%.2f"|format(order.price) }}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Security Notice -->
+                    <div class="text-center mt-4">
+                        <p class="text-muted small">
+                            <i class="fas fa-shield-alt me-1"></i>
+                            Your payment is secured with AES-256 encryption
+                        </p>
+                        <div>
+                            <i class="fab fa-cc-visa fa-2x text-muted me-2"></i>
+                            <i class="fab fa-cc-mastercard fa-2x text-muted me-2"></i>
+                            <i class="fab fa-cc-amex fa-2x text-muted me-2"></i>
+                            <i class="fab fa-cc-paypal fa-2x text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

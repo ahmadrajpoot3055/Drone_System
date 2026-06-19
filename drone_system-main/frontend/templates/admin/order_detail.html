@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_number }} - Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Order {{ order.order_number }}</h2>
+            <p class="text-muted mb-0">
+                {% set status_colors = {
+                    'pending': 'secondary',
+                    'payment_pending': 'warning',
+                    'payment_confirmed': 'info',
+                    'approved': 'primary',
+                    'drone_assigned': 'primary',
+                    'in_flight': 'info',
+                    'delivered': 'success',
+                    'rejected': 'danger'
+                } %}
+                <span class="badge bg-{{ status_colors.get(order.status.value, 'secondary') }} fs-6">
+                    {{ order.status.value.replace('_', ' ').title() }}
+                </span>
+            </p>
+        </div>
+        <div>
+            {% if order.status.value == 'payment_confirmed' %}
+            <button class="btn btn-success me-2" onclick="approveOrder({{ order.id }})">
+                <i class="fas fa-check me-2"></i>Approve
+            </button>
+            <button class="btn btn-danger me-2" onclick="rejectOrder({{ order.id }})">
+                <i class="fas fa-times me-2"></i>Reject
+            </button>
+            {% endif %}
+            {% if order.status.value == 'drone_assigned' %}
+            <button class="btn btn-info me-2" onclick="dispatchOrder({{ order.id }})">
+                <i class="fas fa-paper-plane me-2"></i>Dispatch
+            </button>
+            {% endif %}
+            {% if order.status.value == 'in_flight' %}
+            <button class="btn btn-success me-2" onclick="completeOrder({{ order.id }})">
+                <i class="fas fa-flag-checkered me-2"></i>Complete Delivery
+            </button>
+            {% endif %}
+            <a href="{{ url_for('admin_orders') }}" class="btn btn-outline-primary">
+                <i class="fas fa-arrow-left me-2"></i>Back to Orders
+            </a>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Map -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-map me-2"></i>Delivery Route</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div id="orderMap" style="height: 400px;"></div>
+                </div>
+            </div>
+            
+            <!-- Tracking Timeline -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Tracking History</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% for update in tracking_updates %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-{{ 'success' if update.status == 'delivered' else 'primary' }}"></div>
+                            <div class="timeline-content">
+                                <div class="d-flex justify-content-between">
+                                    <strong>{{ update.status.replace('_', ' ').title() }}</strong>
+                                    <small class="text-muted">{{ update.timestamp.strftime('%b %d, %H:%M:%S') }}</small>
+                                </div>
+                                <p class="mb-0 text-muted">{{ update.message }}</p>
+                                {% if update.latitude and update.longitude %}
+                                <small class="text-muted">
+                                    <i class="fas fa-map-marker-alt me-1"></i>{{ "%.4f"|format(update.latitude) }}, {{ "%.4f"|format(update.longitude) }}
+                                </small>
+                                {% endif %}
+                                {% if update.battery_level %}
+                                <small class="text-muted ms-3">
+                                    <i class="fas fa-battery-three-quarters me-1"></i>{{ update.battery_level }}%
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center py-3">No tracking updates yet</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <!-- Customer Info -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-user me-2"></i>Customer</h5>
+                </div>
+                <div class="card-body">
+                    <h6>{{ order.customer.first_name }} {{ order.customer.last_name }}</h6>
+                    <p class="text-muted mb-1"><i class="fas fa-envelope me-2"></i>{{ order.customer.email }}</p>
+                    <p class="text-muted mb-0"><i class="fas fa-phone me-2"></i>{{ order.customer.phone or 'N/A' }}</p>
+                </div>
+            </div>
+            
+            <!-- Order Details -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Order Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Pickup</small>
+                        <span>{{ order.pickup_address }}</span>
+                        <br><small class="text-muted">{{ order.pickup_city }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <small class="text-muted d-block">Delivery</small>
+                        <span>{{ order.delivery_address }}</span>
+                        <br><small class="text-muted">{{ order.delivery_city }}</small>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Distance</span>
+                        <span>{{ order.distance }} km</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Weight</span>
+                        <span>{{ order.package_weight }} kg</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Priority</span>
+                        <span class="text-capitalize">{{ order.priority }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Fragile</span>
+                        <span>{{ 'Yes' if order.is_fragile else 'No' }}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between">
+                        <strong>Total Price</strong>
+                        <strong class="text-primary">${{ "%.2f"|format(order.price) }}</strong>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Drone Assignment -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-helicopter me-2"></i>Drone Assignment</h5>
+                </div>
+                <div class="card-body">
+                    {% if order.drone %}
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
+                            <i class="fas fa-drone fa-2x text-primary"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-0">{{ order.drone.name }}</h6>
+                            <small class="text-muted">{{ order.drone.model }}</small>
+                            <br>
+                            <small class="text-muted">
+                                <i class="fas fa-battery-three-quarters me-1"></i>{{ order.drone.battery_level }}%
+                            </small>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-muted mb-3">No drone assigned yet</p>
+                    {% if available_drones %}
+                    <select class="form-select mb-2" id="droneSelect">
+                        {% for drone in available_drones %}
+                        <option value="{{ drone.id }}">{{ drone.name }} ({{ drone.battery_level }}%)</option>
+                        {% endfor %}
+                    </select>
+                    <button class="btn btn-primary btn-sm" onclick="assignDrone()">
+                        <i class="fas fa-link me-1"></i>Assign Drone
+                    </button>
+                    {% else %}
+                    <p class="text-warning small"><i class="fas fa-exclamation-triangle me-1"></i>No drones available</p>
+                    {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Timeline -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Timeline</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Created</span>
+                        <span>{{ order.created_at.strftime('%b %d, %H:%M') }}</span>
+                    </div>
+                    {% if order.approved_at %}
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Approved</span>
+                        <span>{{ order.approved_at.strftime('%b %d, %H:%M') }}</span>
+                    </div>
+                    {% endif %}
+                    {% if order.dispatched_at %}
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Dispatched</span>
+                        <span>{{ order.dispatched_at.strftime('%b %d, %H:%M') }}</span>
+                    </div>
+                    {% endif %}
+                    {% if order.delivered_at %}
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Delivered</span>
+                        <span class="text-success">{{ order.delivered_at.strftime('%b %d, %H:%M') }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .timeline { position: relative; padding-left: 30px; }
+    .timeline-item { position: relative; padding-bottom: 20px; border-left: 2px solid #e9ecef; margin-left: 10px; padding-left: 20px; }
+    .timeline-item:last-child { border-left: 2px solid transparent; }
+    .timeline-marker { position: absolute; left: -31px; width: 20px; height: 20px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #e9ecef; }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const map = L.map('orderMap').setView([{{ order.pickup_latitude }}, {{ order.pickup_longitude }}], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        
+        L.marker([{{ order.pickup_latitude }}, {{ order.pickup_longitude }}]).addTo(map).bindPopup('Pickup');
+        L.marker([{{ order.delivery_latitude }}, {{ order.delivery_longitude }}]).addTo(map).bindPopup('Delivery');
+        
+        const route = L.polyline([
+            [{{ order.pickup_latitude }}, {{ order.pickup_longitude }}],
+            [{{ order.delivery_latitude }}, {{ order.delivery_longitude }}]
+        ], {color: '#0d6efd', weight: 3, dashArray: '10, 10'}).addTo(map);
+        
+        map.fitBounds(route.getBounds(), {padding: [50, 50]});
+    });
+    
+    function approveOrder(id) {
+        if(confirm('Approve this order?')) {
+            fetch(`/admin/order/${id}/approve`, {method:'POST'}).then(r=>r.json()).then(d=>{
+                alert(d.message || d.error);
+                location.reload();
+            });
+        }
+    }
+    
+    function rejectOrder(id) {
+        const reason = prompt('Reason for rejection:');
+        if(reason) {
+            fetch(`/admin/order/${id}/reject`, {
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({reason})
+            }).then(r=>r.json()).then(d=>{
+                alert(d.message || d.error);
+                location.reload();
+            });
+        }
+    }
+    
+    function dispatchOrder(id) {
+        if(confirm('Dispatch this order?')) {
+            fetch(`/admin/order/${id}/dispatch`, {method:'POST'}).then(r=>r.json()).then(d=>{
+                alert(d.message || d.error);
+                location.reload();
+            });
+        }
+    }
+    
+    function completeOrder(id) {
+        if(confirm('Mark as delivered?')) {
+            fetch(`/admin/order/${id}/complete`, {method:'POST'}).then(r=>r.json()).then(d=>{
+                alert(d.message || d.error);
+                location.reload();
+            });
+        }
+    }
+</script>
+{% endblock %}

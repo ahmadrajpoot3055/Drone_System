@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - DroneDeliver{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-lg-2 d-none d-lg-block">
+            <div class="card border-0 shadow-sm sticky-top" style="top: 80px;">
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        <a href="{{ url_for('admin_dashboard') }}" class="list-group-item list-group-item-action active">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                        <a href="{{ url_for('admin_orders') }}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-box me-2"></i>Orders
+                        </a>
+                        <a href="{{ url_for('admin_drones') }}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-helicopter me-2"></i>Drones
+                        </a>
+                        {% if current_user.role.value == 'admin' %}
+                        <a href="{{ url_for('admin_users') }}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-users me-2"></i>Users
+                        </a>
+                        {% endif %}
+                        <a href="{{ url_for('admin_logs') }}" class="list-group-item list-group-item-action">
+                            <i class="fas fa-clipboard-list me-2"></i>System Logs
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-lg-10">
+            <h2 class="fw-bold mb-4">Admin Dashboard</h2>
+            
+            <!-- Stats Row -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h3 class="fw-bold mb-0">{{ drone_stats.total_drones }}</h3>
+                                    <span>Total Drones</span>
+                                </div>
+                                <i class="fas fa-drone fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h3 class="fw-bold mb-0">{{ drone_stats.available }}</h3>
+                                    <span>Available</span>
+                                </div>
+                                <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h3 class="fw-bold mb-0">{{ drone_stats.in_flight }}</h3>
+                                    <span>In Flight</span>
+                                </div>
+                                <i class="fas fa-plane fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h3 class="fw-bold mb-0">{{ order_stats.pending }}</h3>
+                                    <span>Pending Orders</span>
+                                </div>
+                                <i class="fas fa-clock fa-3x opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Second Stats Row -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-success bg-opacity-10 rounded-circle p-3 me-3">
+                                    <i class="fas fa-check-double fa-2x text-success"></i>
+                                </div>
+                                <div>
+                                    <h4 class="mb-0">{{ order_stats.delivered_today }}</h4>
+                                    <span class="text-muted">Delivered Today</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary bg-opacity-10 rounded-circle p-3 me-3">
+                                    <i class="fas fa-dollar-sign fa-2x text-primary"></i>
+                                </div>
+                                <div>
+                                    <h4 class="mb-0">${{ "%.2f"|format(order_stats.total_revenue) }}</h4>
+                                    <span class="text-muted">Total Revenue</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-info bg-opacity-10 rounded-circle p-3 me-3">
+                                    <i class="fas fa-road fa-2x text-info"></i>
+                                </div>
+                                <div>
+                                    <h4 class="mb-0">{{ drone_stats.total_distance_km }} km</h4>
+                                    <span class="text-muted">Total Distance</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <!-- Recent Orders -->
+                <div class="col-lg-8">
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-white py-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0"><i class="fas fa-box me-2"></i>Recent Orders</h5>
+                                <a href="{{ url_for('admin_orders') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Order #</th>
+                                            <th>Customer</th>
+                                            <th>Status</th>
+                                            <th>Price</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for order in recent_orders %}
+                                        <tr>
+                                            <td><strong>{{ order.order_number }}</strong></td>
+                                            <td>{{ order.customer.first_name }} {{ order.customer.last_name }}</td>
+                                            <td>
+                                                {% set status_colors = {
+                                                    'pending': 'secondary',
+                                                    'payment_pending': 'warning',
+                                                    'payment_confirmed': 'info',
+                                                    'approved': 'primary',
+                                                    'drone_assigned': 'primary',
+                                                    'in_flight': 'info',
+                                                    'delivered': 'success',
+                                                    'rejected': 'danger'
+                                                } %}
+                                                <span class="badge bg-{{ status_colors.get(order.status.value, 'secondary') }}">
+                                                    {{ order.status.value.replace('_', ' ').title() }}
+                                                </span>
+                                            </td>
+                                            <td>${{ "%.2f"|format(order.price) }}</td>
+                                            <td>
+                                                <a href="{{ url_for('admin_order_detail', order_id=order.id) }}" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Active Drones -->
+                <div class="col-lg-4">
+                    <div class="card border-0 shadow-sm mb-4">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0"><i class="fas fa-helicopter me-2"></i>Active Drones</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if active_drones %}
+                                {% for drone in active_drones %}
+                                <div class="d-flex align-items-center mb-3 pb-3 border-bottom">
+                                    <div class="bg-{{ 'info' if drone.status.value == 'in_flight' else 'warning' }} bg-opacity-10 rounded-circle p-2 me-3">
+                                        <i class="fas fa-drone text-{{ 'info' if drone.status.value == 'in_flight' else 'warning' }}"></i>
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <h6 class="mb-0">{{ drone.name }}</h6>
+                                        <small class="text-muted">{{ drone.model }}</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge bg-{{ 'info' if drone.status.value == 'in_flight' else 'warning' }}">
+                                            {{ drone.status.value.replace('_', ' ').title() }}
+                                        </span>
+                                        <br>
+                                        <small class="text-muted">
+                                            <i class="fas fa-battery-three-quarters"></i> {{ drone.battery_level }}%
+                                        </small>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                    <p class="text-muted mb-0">All drones available</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <a href="{{ url_for('admin_orders', status='payment_confirmed') }}" class="btn btn-primary">
+                                    <i class="fas fa-check me-2"></i>Review Pending Orders
+                                </a>
+                                <a href="{{ url_for('admin_drones') }}" class="btn btn-outline-primary">
+                                    <i class="fas fa-cog me-2"></i>Manage Drones
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

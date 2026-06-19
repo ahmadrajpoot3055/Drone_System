@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Orders - DroneDeliver Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0">Order Management</h2>
+        <div class="btn-group">
+            <a href="{{ url_for('admin_orders') }}" class="btn btn-{{ 'primary' if status_filter == 'all' else 'outline-primary' }}">All</a>
+            <a href="{{ url_for('admin_orders', status='payment_confirmed') }}" class="btn btn-{{ 'primary' if status_filter == 'payment_confirmed' else 'outline-primary' }}">Pending Review</a>
+            <a href="{{ url_for('admin_orders', status='in_flight') }}" class="btn btn-{{ 'primary' if status_filter == 'in_flight' else 'outline-primary' }}">In Flight</a>
+            <a href="{{ url_for('admin_orders', status='delivered') }}" class="btn btn-{{ 'primary' if status_filter == 'delivered' else 'outline-primary' }}">Delivered</a>
+        </div>
+    </div>
+    
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order #</th>
+                            <th>Customer</th>
+                            <th>Route</th>
+                            <th>Drone</th>
+                            <th>Status</th>
+                            <th>Price</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders.items %}
+                        <tr>
+                            <td>
+                                <strong>{{ order.order_number }}</strong>
+                                <br>
+                                <small class="text-muted">{{ order.priority | title }}</small>
+                            </td>
+                            <td>
+                                {{ order.customer.first_name }} {{ order.customer.last_name }}
+                                <br>
+                                <small class="text-muted">{{ order.customer.email }}</small>
+                            </td>
+                            <td>
+                                <small>
+                                    <i class="fas fa-circle fa-xs text-primary me-1"></i>{{ order.pickup_city or 'N/A' }}<br>
+                                    <i class="fas fa-circle fa-xs text-success me-1"></i>{{ order.delivery_city or 'N/A' }}
+                                </small>
+                                <br>
+                                <small class="text-muted">{{ order.distance }} km</small>
+                            </td>
+                            <td>
+                                {% if order.drone %}
+                                    {{ order.drone.name }}
+                                    <br>
+                                    <small class="text-muted">
+                                        <i class="fas fa-battery-three-quarters"></i> {{ order.drone.battery_level }}%
+                                    </small>
+                                {% else %}
+                                    <span class="text-muted">Not assigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set status_colors = {
+                                    'pending': 'secondary',
+                                    'payment_pending': 'warning',
+                                    'payment_confirmed': 'info',
+                                    'approved': 'primary',
+                                    'drone_assigned': 'primary',
+                                    'packing': 'primary',
+                                    'ready_for_dispatch': 'primary',
+                                    'in_flight': 'info',
+                                    'delivered': 'success',
+                                    'delivery_failed': 'danger',
+                                    'rejected': 'danger',
+                                    'cancelled': 'dark'
+                                } %}
+                                <span class="badge bg-{{ status_colors.get(order.status.value, 'secondary') }}">
+                                    {{ order.status.value.replace('_', ' ').title() }}
+                                </span>
+                            </td>
+                            <td>${{ "%.2f"|format(order.price) }}</td>
+                            <td>{{ order.created_at.strftime('%b %d, %H:%M') }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{{ url_for('admin_order_detail', order_id=order.id) }}" class="btn btn-sm btn-outline-primary" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if order.status.value == 'payment_confirmed' %}
+                                    <button class="btn btn-sm btn-success" onclick="approveOrder({{ order.id }})" title="Approve">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="rejectOrder({{ order.id }})" title="Reject">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                    {% endif %}
+                                    {% if order.status.value == 'drone_assigned' %}
+                                    <button class="btn btn-sm btn-info" onclick="dispatchOrder({{ order.id }})" title="Dispatch">
+                                        <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                    {% endif %}
+                                    {% if order.status.value == 'in_flight' %}
+                                    <button class="btn btn-sm btn-success" onclick="completeOrder({{ order.id }})" title="Complete">
+                                        <i class="fas fa-flag-checkered"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5">
+                                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">No orders found</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pagination -->
+    {% if orders.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if orders.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin_orders', page=orders.prev_num, status=status_filter) }}">Previous</a>
+            </li>
+            {% endif %}
+            
+            {% for page in orders.iter_pages() %}
+                {% if page %}
+                    <li class="page-item {{ 'active' if page == orders.page else '' }}">
+                        <a class="page-link" href="{{ url_for('admin_orders', page=page, status=status_filter) }}">{{ page }}</a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if orders.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('admin_orders', page=orders.next_num, status=status_filter) }}">Next</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+
+<!-- Reject Modal -->
+<div class="modal fade" id="rejectModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Reject Order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Reason for rejection</label>
+                    <textarea class="form-control" id="rejectReason" rows="3" placeholder="Enter reason..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" onclick="confirmReject()">Reject Order</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let rejectOrderId = null;
+    
+    function approveOrder(orderId) {
+        if (confirm('Approve this order and assign a drone?')) {
+            fetch(`/admin/order/${orderId}/approve`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert(data.message);
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+        }
+    }
+    
+    function rejectOrder(orderId) {
+        rejectOrderId = orderId;
+        new bootstrap.Modal(document.getElementById('rejectModal')).show();
+    }
+    
+    function confirmReject() {
+        const reason = document.getElementById('rejectReason').value || 'Order rejected by operator';
+        fetch(`/admin/order/${rejectOrderId}/reject`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ reason: reason })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        });
+    }
+    
+    function dispatchOrder(orderId) {
+        if (confirm('Dispatch this order now?')) {
+            fetch(`/admin/order/${orderId}/dispatch`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Order dispatched successfully!');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+        }
+    }
+    
+    function completeOrder(orderId) {
+        if (confirm('Mark this delivery as completed?')) {
+            fetch(`/admin/order/${orderId}/complete`, { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Delivery completed!');
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+        }
+    }
+</script>
+{% endblock %}

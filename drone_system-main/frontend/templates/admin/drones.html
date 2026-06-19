@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Drone Fleet - DroneDeliver Admin{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0">Drone Fleet Management</h2>
+    </div>
+    
+    <!-- Stats -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <h3 class="text-primary mb-0">{{ stats.total_drones }}</h3>
+                    <small class="text-muted">Total</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <h3 class="text-success mb-0">{{ stats.available }}</h3>
+                    <small class="text-muted">Available</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <h3 class="text-info mb-0">{{ stats.in_flight }}</h3>
+                    <small class="text-muted">In Flight</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <h3 class="text-warning mb-0">{{ stats.charging }}</h3>
+                    <small class="text-muted">Charging</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <h3 class="text-danger mb-0">{{ stats.maintenance }}</h3>
+                    <small class="text-muted">Maintenance</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card border-0 shadow-sm text-center">
+                <div class="card-body">
+                    <h3 class="text-secondary mb-0">{{ stats.total_deliveries }}</h3>
+                    <small class="text-muted">Deliveries</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Map -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-map me-2"></i>Fleet Location</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div id="fleetMap" style="height: 500px;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Drone List -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>All Drones</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Drone</th>
+                                    <th>Model</th>
+                                    <th>Status</th>
+                                    <th>Battery</th>
+                                    <th>Stats</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for drone in drones %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ drone.name }}</strong>
+                                        <br>
+                                        <small class="text-muted">{{ drone.drone_id }}</small>
+                                    </td>
+                                    <td>{{ drone.model }}</td>
+                                    <td>
+                                        {% set status_colors = {
+                                            'available': 'success',
+                                            'assigned': 'warning',
+                                            'in_flight': 'info',
+                                            'charging': 'warning',
+                                            'maintenance': 'danger',
+                                            'offline': 'secondary'
+                                        } %}
+                                        <span class="badge bg-{{ status_colors.get(drone.status.value, 'secondary') }}">
+                                            {{ drone.status.value.replace('_', ' ').title() }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="width: 80px; height: 20px;">
+                                            <div class="progress-bar bg-{{ 'success' if drone.battery_level > 50 else ('warning' if drone.battery_level > 20 else 'danger') }}" 
+                                                 style="width: {{ drone.battery_level }}%">
+                                                {{ drone.battery_level }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            <i class="fas fa-plane me-1"></i>{{ drone.total_flights }} flights<br>
+                                            <i class="fas fa-road me-1"></i>{{ "%.1f"|format(drone.total_distance) }} km
+                                        </small>
+                                    </td>
+                                    <td>
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                                Status
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ drone.id }}, 'available')">Available</a></li>
+                                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ drone.id }}, 'charging')">Charging</a></li>
+                                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ drone.id }}, 'maintenance')">Maintenance</a></li>
+                                                <li><a class="dropdown-item" href="#" onclick="updateStatus({{ drone.id }}, 'offline')">Offline</a></li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const map = L.map('fleetMap').setView([40.7128, -74.0060], 12);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+        
+        const drones = [
+            {% for drone in drones %}
+            {% if drone.current_latitude and drone.current_longitude %}
+            {
+                id: {{ drone.id }},
+                name: '{{ drone.name }}',
+                lat: {{ drone.current_latitude }},
+                lon: {{ drone.current_longitude }},
+                status: '{{ drone.status.value }}',
+                battery: {{ drone.battery_level }}
+            },
+            {% endif %}
+            {% endfor %}
+        ];
+        
+        const statusColors = {
+            'available': 'green',
+            'assigned': 'orange',
+            'in_flight': 'blue',
+            'charging': 'yellow',
+            'maintenance': 'red',
+            'offline': 'gray'
+        };
+        
+        drones.forEach(drone => {
+            const color = statusColors[drone.status] || 'gray';
+            L.circleMarker([drone.lat, drone.lon], {
+                radius: 10,
+                fillColor: color,
+                color: '#fff',
+                weight: 2,
+                fillOpacity: 0.8
+            }).addTo(map).bindPopup(`
+                <strong>${drone.name}</strong><br>
+                Status: ${drone.status}<br>
+                Battery: ${drone.battery}%
+            `);
+        });
+    });
+    
+    function updateStatus(droneId, status) {
+        fetch(`/admin/drone/${droneId}/status`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({status: status})
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+            }
+        });
+    }
+</script>
+{% endblock %}
